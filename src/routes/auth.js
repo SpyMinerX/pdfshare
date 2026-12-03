@@ -44,7 +44,8 @@ router.post('/login', (req, res, next) => {
   })(req, res, next);
 });
 
-router.get('/logout', (req, res, next) => {
+// POST only: a GET link could be triggered by any page (e.g. an <img> tag) to log the user out.
+router.post('/logout', (req, res, next) => {
   req.logout((err) => {
     if (err) return next(err);
     res.redirect('/login');

@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const multer  = require('multer');
 const QRCode  = require('qrcode');
@@ -12,9 +13,10 @@ const { requireAuth } = require('../middleware');
 const config = require('../config');
 const router = express.Router();
 
+const MAX_FILES_PER_UPLOAD = 20;
+
 // User-facing messages are keyed by short codes so URLs never carry free text.
 const NOTICES = {
-  uploaded: 'PDF hochgeladen.',
   replaced: 'Neue Version hochgeladen.',
   renamed: 'Umbenannt.',
   activated: 'Version aktiviert.',
@@ -23,9 +25,10 @@ const NOTICES = {
 };
 
 const ERRORS = {
-  'no-file': 'Bitte wähle zuerst eine PDF-Datei aus.',
+  'no-file': 'Bitte wähle zuerst mindestens eine PDF-Datei aus.',
   'not-pdf': 'Nur PDF-Dateien sind erlaubt.',
-  'too-large': 'Die Datei ist zu groß (maximal 100 MB).',
+  'too-large': 'Eine Datei ist zu groß (maximal 100 MB).',
+  'too-many-files': `Maximal ${MAX_FILES_PER_UPLOAD} Dateien pro Upload.`,
   'upload-failed': 'Hochladen fehlgeschlagen. Bitte erneut versuchen.',
   'replace-failed': 'Ersetzen fehlgeschlagen.',
   'action-failed': 'Aktion fehlgeschlagen. Bitte erneut versuchen.',
@@ -34,20 +37,23 @@ const ERRORS = {
 const upload = multer({
   storage: multer.diskStorage({
     destination: UPLOAD_DIR,
-    filename: (req, file, cb) => {
-      const uuid = crypto.randomUUID();
-      req.generatedVersionUuid = uuid;
-      cb(null, `${uuid}.pdf`);
-    },
+    filename: (req, file, cb) => cb(null, `${crypto.randomUUID()}.pdf`),
   }),
+  // Non-PDFs are skipped rather than failing the whole batch; the count is reported back.
   fileFilter: (req, file, cb) => {
     const ok =
       file.mimetype === 'application/pdf' ||
       file.originalname.toLowerCase().endsWith('.pdf');
-    cb(ok ? null : Object.assign(new Error('not-pdf'), { code: 'NOT_PDF' }), ok);
+    if (!ok) req.skippedFiles = (req.skippedFiles || 0) + 1;
+    cb(null, ok);
   },
-  limits: { fileSize: 100 * 1024 * 1024 },
+  limits: { fileSize: 100 * 1024 * 1024, files: MAX_FILES_PER_UPLOAD },
 });
+
+// The version id is the stored file name, which the server generated.
+function versionUuidOf(file) {
+  return path.basename(file.filename, '.pdf');
+}
 
 // The browser-declared type and the file name can both be faked, so check the content too.
 function hasPdfHeader(filePath) {
@@ -62,23 +68,38 @@ function hasPdfHeader(filePath) {
   }
 }
 
-// Runs multer and turns its errors into a redirect with a message, instead of a 500 page.
-function uploadSingle(back) {
-  const handler = upload.single('pdf');
+// Runs multer, keeps only real PDFs in req.uploaded, and turns errors into redirects with a message.
+function uploadFiles(back, maxFiles) {
+  const handler = upload.array('pdf', maxFiles);
   return (req, res, next) =>
     handler(req, res, (err) => {
       if (err) {
         if (err.code === 'LIMIT_FILE_SIZE') return res.redirect(`${back}?error=too-large`);
-        if (err.code === 'NOT_PDF') return res.redirect(`${back}?error=not-pdf`);
+        if (err.code === 'LIMIT_FILE_COUNT') return res.redirect(`${back}?error=too-many-files`);
         console.error('Upload error:', err.message);
         return res.redirect(`${back}?error=upload-failed`);
       }
-      if (req.file && !hasPdfHeader(req.file.path)) {
-        deletePDF(req.generatedVersionUuid);
-        return res.redirect(`${back}?error=not-pdf`);
+      req.uploaded = [];
+      for (const file of req.files || []) {
+        if (hasPdfHeader(file.path)) {
+          req.uploaded.push(file);
+        } else {
+          deletePDF(versionUuidOf(file));
+          req.skippedFiles = (req.skippedFiles || 0) + 1;
+        }
       }
       next();
     });
+}
+
+function uploadedNotice(query) {
+  const count = Math.min(parseInt(query.n, 10) || 0, MAX_FILES_PER_UPLOAD);
+  const skipped = Math.min(parseInt(query.skipped, 10) || 0, MAX_FILES_PER_UPLOAD);
+  let text = count === 1 ? 'PDF hochgeladen.' : `${count} PDFs hochgeladen.`;
+  if (skipped > 0) {
+    text += ` ${skipped} ${skipped === 1 ? 'Datei' : 'Dateien'} übersprungen (keine gültige PDF).`;
+  }
+  return text;
 }
 
 router.get('/', requireAuth, async (req, res) => {
@@ -91,10 +112,12 @@ router.get('/', requireAuth, async (req, res) => {
         return { ...entry, viewUrl, qrDataUrl };
       })
     );
+    let notice = NOTICES[req.query.notice] || null;
+    if (req.query.notice === 'uploaded') notice = uploadedNotice(req.query);
     res.render('index', {
       user: req.user,
       pdfs,
-      notice: NOTICES[req.query.notice] || null,
+      notice,
       error: ERRORS[req.query.error] || null,
     });
   } catch (err) {
@@ -103,25 +126,39 @@ router.get('/', requireAuth, async (req, res) => {
   }
 });
 
-router.post('/upload', requireAuth, uploadSingle('/'), (req, res) => {
-  if (!req.file) return res.redirect('/?error=no-file');
+router.post('/upload', requireAuth, uploadFiles('/', MAX_FILES_PER_UPLOAD), (req, res) => {
+  const files = req.uploaded;
+  if (files.length === 0) {
+    return res.redirect(`/?error=${req.skippedFiles ? 'not-pdf' : 'no-file'}`);
+  }
+  const added = [];
   try {
-    addPdf(crypto.randomUUID(), req.generatedVersionUuid, req.file.originalname);
+    for (const file of files) {
+      addPdf(crypto.randomUUID(), versionUuidOf(file), file.originalname);
+      added.push(file);
+    }
   } catch (err) {
     console.error('Upload error:', err.message);
-    deletePDF(req.generatedVersionUuid);
+    // Remove the files that were not registered, so nothing is left unreachable.
+    for (const file of files) if (!added.includes(file)) deletePDF(versionUuidOf(file));
     return res.redirect('/?error=upload-failed');
   }
-  res.redirect('/?notice=uploaded');
+  const params = new URLSearchParams({
+    notice: 'uploaded',
+    n: String(added.length),
+    skipped: String(req.skippedFiles || 0),
+  });
+  res.redirect(`/?${params}`);
 });
 
-router.post('/replace/:uuid', requireAuth, uploadSingle('/'), (req, res) => {
-  if (!req.file) return res.redirect('/?error=no-file');
+router.post('/replace/:uuid', requireAuth, uploadFiles('/', 1), (req, res) => {
+  const [file] = req.uploaded;
+  if (!file) return res.redirect(`/?error=${req.skippedFiles ? 'not-pdf' : 'no-file'}`);
   try {
-    addVersion(req.params.uuid, req.generatedVersionUuid, req.file.originalname);
+    addVersion(req.params.uuid, versionUuidOf(file), file.originalname);
   } catch (err) {
     console.error('Replace error:', err.message);
-    deletePDF(req.generatedVersionUuid);
+    deletePDF(versionUuidOf(file));
     return res.redirect('/?error=replace-failed');
   }
   res.redirect('/?notice=replaced');

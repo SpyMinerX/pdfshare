@@ -116,9 +116,30 @@
     var zone = document.getElementById('upload-zone');
     var zoneLabel = document.getElementById('zone-label');
     var uploadBtn = document.getElementById('upload-btn');
-    bindFileInput(mainInput, zoneLabel, 'PDF hier ablegen oder klicken zum Auswählen', function (has) {
-      uploadBtn.disabled = !has;
-    });
+    var zoneDefault = zoneLabel.textContent;
+    var buttonDefault = uploadBtn.textContent;
+
+    function isPdf(file) {
+      return /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
+    }
+
+    // Shows the selection: one name, or a count when several PDFs are chosen.
+    function updateUploadState() {
+      var n = mainInput.files ? mainInput.files.length : 0;
+      if (n === 0) {
+        zoneLabel.textContent = zoneDefault;
+        uploadBtn.textContent = buttonDefault;
+      } else if (n === 1) {
+        zoneLabel.textContent = mainInput.files[0].name;
+        uploadBtn.textContent = buttonDefault;
+      } else {
+        zoneLabel.textContent = n + ' PDFs ausgewählt';
+        uploadBtn.textContent = n + ' PDFs hochladen';
+      }
+      uploadBtn.disabled = n === 0;
+    }
+
+    mainInput.addEventListener('change', updateUploadState);
     if (zone) {
       ['dragenter', 'dragover'].forEach(function (ev) {
         zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.add('drag-over'); });
@@ -127,16 +148,20 @@
         zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.remove('drag-over'); });
       });
       zone.addEventListener('drop', function (e) {
-        var f = e.dataTransfer.files[0];
-        if (!f) return;
-        if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') {
+        var all = Array.prototype.slice.call(e.dataTransfer.files);
+        var pdfs = all.filter(isPdf);
+        if (pdfs.length === 0) {
           showToast('Nur PDF-Dateien sind erlaubt.', 'error');
           return;
         }
         var dt = new DataTransfer();
-        dt.items.add(f);
+        pdfs.forEach(function (f) { dt.items.add(f); });
         mainInput.files = dt.files;
         mainInput.dispatchEvent(new Event('change'));
+        if (pdfs.length < all.length) {
+          var skipped = all.length - pdfs.length;
+          showToast(skipped + (skipped === 1 ? ' Datei wurde' : ' Dateien wurden') + ' übersprungen (keine PDF).', 'error');
+        }
       });
     }
   }
