@@ -7,10 +7,17 @@ router.get('/login', (req, res) => {
   res.render('login', { error: req.query.error || null });
 });
 
+// Only allow same-site relative paths. "//host" and "/\host" would redirect off-site.
+function safeReturnTo(value) {
+  if (typeof value === 'string' && /^\/(?![\/\\])/.test(value)) return value;
+  return '/';
+}
+
 router.post('/login', (req, res, next) => {
-  if (req.body.username) {
-    req.body.username = req.body.username.replace(/^.*\\/, '').replace(/@.*$/, '');
+  if (typeof req.body.username !== 'string') {
+    return res.redirect('/login?error=1');
   }
+  req.body.username = req.body.username.replace(/^.*\\/, '').replace(/@.*$/, '');
 
   passport.authenticate('ldapauth', (err, user, info) => {
     if (err) {
@@ -27,7 +34,7 @@ router.post('/login', (req, res, next) => {
     console.log('[LDAP] authenticated:', user.sAMAccountName || user.dn);
     req.logIn(user, (loginErr) => {
       if (loginErr) return next(loginErr);
-      const returnTo = req.session.returnTo || '/';
+      const returnTo = safeReturnTo(req.session.returnTo);
       delete req.session.returnTo;
       req.session.save((saveErr) => {
         if (saveErr) return next(saveErr);
