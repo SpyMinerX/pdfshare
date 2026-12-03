@@ -231,7 +231,8 @@ router.get('/view/:uuid', (req, res) => {
   if (!entry) return res.status(404).render('error', { message: 'PDF nicht gefunden.' });
   res.render('viewer', {
     filename: entry.filename,
-    pdfUrl: `/pdf/${entry.uuid}`,
+    // The URL changes with the active version, so a browser never shows a cached older file.
+    pdfUrl: `/pdf/${entry.uuid}?v=${entry.activeVersion}`,
     isAuthenticated: req.isAuthenticated(),
   });
 });
