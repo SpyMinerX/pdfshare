@@ -27,7 +27,7 @@ const NOTICES = {
 const ERRORS = {
   'no-file': 'Bitte wähle zuerst mindestens eine PDF-Datei aus.',
   'not-pdf': 'Nur PDF-Dateien sind erlaubt.',
-  'too-large': 'Eine Datei ist zu groß (maximal 100 MB).',
+  'too-large': 'Zu groß: pro Upload sind maximal 100 MB insgesamt erlaubt.',
   'too-many-files': `Maximal ${MAX_FILES_PER_UPLOAD} Dateien pro Upload.`,
   'upload-failed': 'Hochladen fehlgeschlagen. Bitte erneut versuchen.',
   'replace-failed': 'Ersetzen fehlgeschlagen.',
@@ -68,16 +68,32 @@ function hasPdfHeader(filePath) {
   }
 }
 
+// Total size of all files in one upload request.
+const MAX_TOTAL_BYTES = 100 * 1024 * 1024;
+// Allowance for multipart framing and form fields on top of the file bytes.
+const MULTIPART_OVERHEAD = 1024 * 1024;
+
 // Runs multer, keeps only real PDFs in req.uploaded, and turns errors into redirects with a message.
 function uploadFiles(back, maxFiles) {
   const handler = upload.array('pdf', maxFiles);
-  return (req, res, next) =>
+  return (req, res, next) => {
+    // Reject oversized requests before any bytes are written to disk.
+    const declared = Number(req.headers['content-length'] || 0);
+    if (declared > MAX_TOTAL_BYTES + MULTIPART_OVERHEAD) {
+      return res.redirect(`${back}?error=too-large`);
+    }
     handler(req, res, (err) => {
       if (err) {
         if (err.code === 'LIMIT_FILE_SIZE') return res.redirect(`${back}?error=too-large`);
         if (err.code === 'LIMIT_FILE_COUNT') return res.redirect(`${back}?error=too-many-files`);
         console.error('Upload error:', err.message);
         return res.redirect(`${back}?error=upload-failed`);
+      }
+      // Requests without a usable Content-Length are only checked here, after they have been written.
+      const totalBytes = (req.files || []).reduce((sum, f) => sum + f.size, 0);
+      if (totalBytes > MAX_TOTAL_BYTES) {
+        for (const file of req.files || []) deletePDF(versionUuidOf(file));
+        return res.redirect(`${back}?error=too-large`);
       }
       req.uploaded = [];
       for (const file of req.files || []) {
@@ -90,6 +106,7 @@ function uploadFiles(back, maxFiles) {
       }
       next();
     });
+  };
 }
 
 function uploadedNotice(query) {
