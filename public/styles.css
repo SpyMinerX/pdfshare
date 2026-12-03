@@ -10,6 +10,7 @@
   --sub:     #8892a8;
   --accent:  #4f8ef7;
   --danger:  #e05c5c;
+  --focus:   #7fb0ff;
   color-scheme: dark;
 }
 
@@ -19,9 +20,10 @@
   --card:    #ffffff;
   --border:  #e2e5ec;
   --text:    #1a1e2b;
-  --sub:     #6b7280;
+  --sub:     #5b6372;
   --accent:  #2563eb;
   --danger:  #dc2626;
+  --focus:   #1d4ed8;
   color-scheme: light;
 }
 
@@ -35,6 +37,32 @@ body {
   transition: background .2s, color .2s;
 }
 
+/* Elements with the hidden attribute must stay hidden even when a class sets display. */
+[hidden] { display: none !important; }
+
+/* Visually hidden but still focusable and read by screen readers. */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  left: 12px; top: -48px;
+  background: var(--accent); color: #fff;
+  padding: 8px 12px; border-radius: 6px; z-index: 100;
+  text-decoration: none; font-weight: 600;
+}
+.skip-link:focus { top: 12px; }
+
+/* Keyboard focus is always visible. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 /* ── Topbar ── */
 .topbar {
   height: 52px;
@@ -42,6 +70,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   position: sticky;
@@ -68,6 +97,10 @@ body {
   font-size: 13px;
   color: var(--sub);
   padding: 0 8px;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .topbar-back {
@@ -86,14 +119,16 @@ body {
 
 .topbar-filename {
   font-size: 13px;
+  font-weight: 500;
   color: var(--sub);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 320px;
+  min-width: 0;
+  max-width: 480px;
 }
 
-/* ── Buttons — shared base ── */
+/* ── Buttons ── */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -102,6 +137,8 @@ body {
   padding: 7px 14px;
   font-size: 13px;
   font-weight: 500;
+  font-family: inherit;
+  line-height: 1.2;
   border-radius: 6px;
   border: 1px solid transparent;
   cursor: pointer;
@@ -112,14 +149,19 @@ body {
   transition: background .15s, color .15s, border-color .15s, filter .15s;
 }
 
-.btn-primary  { background: var(--accent); color: #fff; border-color: var(--accent); }
-.btn-primary:hover { filter: brightness(1.12); }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
 
-.btn-outline  { border-color: var(--border); color: var(--sub); }
-.btn-outline:hover { border-color: var(--sub); color: var(--text); }
+.btn-primary  { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-primary:hover:not(:disabled) { filter: brightness(1.12); }
+
+.btn-outline  { border-color: var(--border); color: var(--text); }
+.btn-outline:hover:not(:disabled) { border-color: var(--sub); background: var(--border); }
 
 .btn-danger   { border-color: var(--border); color: var(--danger); }
-.btn-danger:hover { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+.btn-danger:hover:not(:disabled) { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+
+.btn-danger-solid { background: var(--danger); color: #fff; border-color: var(--danger); }
+.btn-danger-solid:hover { filter: brightness(1.08); }
 
 .btn-ghost    { color: var(--sub); }
 .btn-ghost:hover { color: var(--text); background: var(--border); }
@@ -134,7 +176,9 @@ body {
 }
 .btn-icon:hover { color: var(--text); background: var(--border); }
 
-.btn-full { width: 100%; padding: 9px; }
+.btn-full  { width: 100%; padding: 9px; }
+.btn-block { width: 100%; }
+.btn-sm    { padding: 5px 10px; font-size: 12px; }
 
 /* ── Login ── */
 .login-page {
@@ -142,6 +186,7 @@ body {
   align-items: center;
   justify-content: center;
   min-height: 100vh;
+  padding: 24px 16px 64px;
 }
 
 .login-card {
@@ -179,7 +224,8 @@ body {
 .form-group { margin-bottom: 14px; }
 .form-group:last-of-type { margin-bottom: 20px; }
 
-.form-group label {
+.form-group label,
+.form-label {
   display: block;
   font-size: 12px;
   font-weight: 500;
@@ -208,6 +254,24 @@ body {
 
 .form-group input::placeholder { color: var(--sub); }
 
+.input-with-action { position: relative; }
+.input-with-action input { padding-right: 76px; }
+.input-action {
+  position: absolute;
+  right: 6px; top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: var(--sub);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+.input-action:hover { color: var(--text); background: var(--border); }
+
 .alert-error {
   background: color-mix(in srgb, var(--danger) 10%, transparent);
   color: var(--danger);
@@ -221,6 +285,38 @@ body {
 
 .theme-corner { position: fixed; bottom: 20px; right: 20px; }
 
+.footer-fixed {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  margin: 0;
+  border-top: none;
+}
+
+/* ── Toast (flash messages and copy feedback) ── */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translate(-50%, 12px);
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s, transform .2s;
+  z-index: 50;
+  text-align: center;
+}
+.toast.toast-visible { opacity: 1; transform: translate(-50%, 0); }
+.toast-ok    { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.toast-error { border-color: color-mix(in srgb, var(--danger) 55%, transparent); color: var(--danger); }
+
 /* ── Main layout ── */
 .main-content {
   padding: 28px 24px;
@@ -230,15 +326,18 @@ body {
 
 /* ── Upload bar ── */
 .upload-bar {
-  display: flex;
-  align-items: stretch;
-  gap: 10px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 12px;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
   transition: background .2s, border-color .2s;
+}
+
+.upload-form {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
 }
 
 .upload-zone {
@@ -263,19 +362,66 @@ body {
   background: color-mix(in srgb, var(--accent) 6%, transparent);
 }
 
-.upload-zone input { display: none; }
+/* Keyboard users tab to the hidden file input; show focus on the zone. */
+.upload-zone:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
 
-.upload-error {
-  color: var(--danger);
+/* ── Toolbar (search + sort) ── */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.toolbar-search {
+  flex: 1 1 240px;
+  max-width: 360px;
+  padding: 8px 11px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+.toolbar-search:focus,
+.toolbar-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+.toolbar-select {
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.toolbar-count {
+  margin-left: auto;
   font-size: 12px;
+  color: var(--sub);
+}
+
+.no-results {
+  color: var(--sub);
   text-align: center;
-  padding: 4px 0;
+  padding: 40px 0;
 }
 
 /* ── PDF grid ── */
 .pdf-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 16px;
 }
 
@@ -288,15 +434,15 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   transition: border-color .15s, background .2s;
 }
 
-.pdf-card:hover { border-color: var(--accent); }
+.pdf-card:hover { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
 
 .pdf-title {
   width: 100%;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   text-align: center;
   overflow: hidden;
@@ -304,7 +450,19 @@ body {
   white-space: nowrap;
 }
 
-.qr-link { display: block; line-height: 0; border-radius: 6px; overflow: hidden; }
+.pdf-meta {
+  font-size: 12px;
+  color: var(--sub);
+  text-align: center;
+  margin-top: -6px;
+}
+
+.qr-link {
+  display: block;
+  line-height: 0;
+  border-radius: 6px;
+  overflow: hidden;
+}
 
 .qr-image {
   width: 190px;
@@ -315,7 +473,6 @@ body {
   display: block;
 }
 
-/* 2-column grid — primary spans full width, secondary+danger share the row below */
 .pdf-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -323,11 +480,11 @@ body {
   width: 100%;
 }
 
-.pdf-actions form { display: contents; }
-
 .pdf-actions .btn { width: 100%; }
-
 .pdf-actions .btn-primary { grid-column: 1 / -1; }
+.pdf-actions .btn-span { grid-column: 1 / -1; }
+
+.pdf-delete { width: 100%; margin-top: 2px; }
 
 /* ── Empty state ── */
 .empty-state {
@@ -353,43 +510,55 @@ body {
 .footer a { color: var(--sub); text-decoration: none; }
 .footer a:hover { color: var(--text); }
 
-/* ── Viewer ── */
-.viewer-page { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-.pdf-embed   { flex: 1; width: 100%; border: none; display: block; }
-
-/* ── Title row with edit button ── */
-.pdf-title-row {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  width: 100%;
+/* ── Dialogs (rename, replace, versions, confirmation) ── */
+.pdf-dialog {
+  margin: auto; /* centre the modal; the global margin reset removes the browser default */
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
 }
-.pdf-title-row .pdf-title { flex: 1; }
+.pdf-dialog-wide { width: min(520px, calc(100vw - 32px)); }
+.pdf-dialog::backdrop { background: rgba(5, 7, 12, .6); backdrop-filter: blur(2px); }
+.pdf-dialog[open] { animation: dialog-in .16s ease-out; }
 
-.btn-edit-title {
-  flex-shrink: 0;
-  background: transparent;
-  border: none;
-  cursor: pointer;
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(6px) scale(.98); }
+  to   { opacity: 1; transform: none; }
+}
+
+.dialog-body { padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+
+.dialog-title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+
+.dialog-hint {
+  font-size: 13px;
   color: var(--sub);
-  font-size: 14px;
-  padding: 2px 5px;
-  border-radius: 4px;
-  line-height: 1;
-  transition: color .15s, background .15s;
 }
-.btn-edit-title:hover { color: var(--text); background: var(--border); }
 
-/* ── Rename form ── */
-.rename-form { display: flex; flex-direction: column; gap: 8px; }
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
 
 .rename-input {
   width: 100%;
-  padding: 8px 10px;
+  padding: 9px 11px;
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 6px;
-  font-size: 13px;
+  font: inherit;
+  font-size: 14px;
   color: var(--text);
   outline: none;
   transition: border-color .15s, box-shadow .15s;
@@ -399,65 +568,39 @@ body {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
 }
 
-/* ── Panels (replace / history) ── */
-.panel {
-  display: none;
-  width: 100%;
-  border-top: 1px solid var(--border);
-  padding-top: 12px;
-  margin-top: 4px;
-}
-.panel.panel-open { display: block; }
-
-/* ── Replace form ── */
-.replace-form { display: flex; flex-direction: column; gap: 8px; }
-
-.replace-file-label {
+/* File picker inside the replace dialog */
+.file-picker {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   border: 1px dashed var(--border);
-  border-radius: 6px;
-  padding: 9px 12px;
+  border-radius: 8px;
+  padding: 14px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--sub);
   transition: border-color .15s, color .15s, background .15s;
 }
-.replace-file-label:hover {
+.file-picker:hover,
+.file-picker:focus-within {
   border-color: var(--accent);
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 6%, transparent);
 }
-.replace-file-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.replace-file-input { display: none; }
-
-.replace-form-btns { display: flex; gap: 6px; }
-
-.btn-sm { padding: 5px 10px; font-size: 12px; }
+.file-picker-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── Version history ── */
-.history-title {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  color: var(--sub);
-  margin-bottom: 8px;
-}
+.version-list { list-style: none; display: flex; flex-direction: column; gap: 4px; max-height: 60vh; overflow-y: auto; }
 
 .version-row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
-  border-radius: 6px;
-  margin-bottom: 3px;
-  transition: background .15s;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
 }
-.version-row:hover { background: var(--border); }
-.version-active { background: color-mix(in srgb, var(--accent) 8%, transparent); }
-.version-active:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.version-active { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
 
 .version-meta {
   flex: 1;
@@ -467,40 +610,57 @@ body {
   gap: 1px;
 }
 .version-name {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.version-date { font-size: 10px; color: var(--sub); }
+.version-date { font-size: 11px; color: var(--sub); }
 
-.version-btns { display: flex; gap: 3px; flex-shrink: 0; }
+.version-btns { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+.version-btns form { display: contents; }
 
 .version-badge {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
-  padding: 2px 7px;
+  padding: 3px 9px;
   border-radius: 10px;
   background: color-mix(in srgb, var(--accent) 15%, transparent);
   color: var(--accent);
   letter-spacing: .03em;
 }
 
-.btn-ver {
-  display: inline-flex;
+/* ── Viewer ── */
+.viewer-page { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+.pdf-embed   { flex: 1; width: 100%; border: none; display: block; min-height: 0; }
+
+.viewer-fallback {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 4px;
-  border: 1px solid transparent;
-  cursor: pointer;
-  font-size: 12px;
-  background: transparent;
-  transition: background .15s, border-color .15s;
+  gap: 14px;
+  color: var(--sub);
+  text-align: center;
+  padding: 24px;
 }
-.btn-ver-restore { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
-.btn-ver-restore:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.btn-ver-del { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, transparent); }
-.btn-ver-del:hover { background: color-mix(in srgb, var(--danger) 12%, transparent); }
+
+/* ── Reduced motion ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* ── Small screens ── */
+@media (max-width: 640px) {
+  .topbar { padding: 0 12px; }
+  .topbar-username { display: none; }
+  .main-content { padding: 18px 12px; }
+  .upload-form { flex-direction: column; }
+  .toolbar-count { margin-left: 0; width: 100%; }
+  .pdf-grid { grid-template-columns: 1fr; }
+  .qr-image { width: 170px; height: 170px; }
+  .topbar-filename { max-width: 52vw; }
+  .login-card { padding: 32px 24px; }
+}

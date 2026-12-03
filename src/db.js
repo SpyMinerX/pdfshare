@@ -53,9 +53,9 @@ function addVersion(slotUuid, versionUuid, filename) {
   const entry = getEntryFrom(db, slotUuid);
   if (!entry) throw new Error(`Slot ${slotUuid} not found`);
   const now = new Date().toISOString();
+  // The slot's title (entry.filename) is set by the user and survives new versions.
   entry.versions.unshift({ versionUuid, filename, uploadedAt: now });
   entry.activeVersion = versionUuid;
-  entry.filename = filename;
   save(db);
 }
 
@@ -66,7 +66,6 @@ function setActiveVersion(slotUuid, versionUuid) {
   const version = entry.versions.find(v => v.versionUuid === versionUuid);
   if (!version) throw new Error(`Version ${versionUuid} not found in slot ${slotUuid}`);
   entry.activeVersion = versionUuid;
-  entry.filename = version.filename;
   save(db);
 }
 
@@ -82,7 +81,6 @@ function deleteVersion(slotUuid, versionUuid) {
   entry.versions = entry.versions.filter(v => v.versionUuid !== versionUuid);
   if (entry.activeVersion === versionUuid) {
     entry.activeVersion = entry.versions[0].versionUuid;
-    entry.filename = entry.versions[0].filename;
   }
   save(db);
 }
