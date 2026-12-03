@@ -2,6 +2,10 @@ const LdapStrategy = require('passport-ldapauth');
 const config = require('./config');
 
 module.exports = function setupPassport(passport) {
+  if (!config.ldap.tlsCa && /^ldaps:/i.test(config.ldap.url || '')) {
+    console.warn('[LDAP] WARNING: LDAPS certificate is NOT verified. Set LDAP_TLS_CA to the CA PEM file.');
+  }
+
   passport.use(
     new LdapStrategy(
       {
@@ -12,7 +16,12 @@ module.exports = function setupPassport(passport) {
           searchBase: config.ldap.searchBase,
           searchFilter: config.ldap.searchFilter,
           searchScope: 'sub',
-          tlsOptions: { rejectUnauthorized: false },
+          // With LDAP_TLS_CA the DC certificate is verified. Without it, verification
+          // stays off for compatibility, which lets a man-in-the-middle capture
+          // service and user passwords. Set LDAP_TLS_CA to fix that.
+          tlsOptions: config.ldap.tlsCa
+            ? { ca: [config.ldap.tlsCa], rejectUnauthorized: true }
+            : { rejectUnauthorized: false },
           // reconnect must be off for LDAPS — it breaks the TLS session on rebind
         },
       },

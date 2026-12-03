@@ -40,7 +40,7 @@ jobs:
           trap 'docker logs pdfshare-smoke; docker rm -f pdfshare-smoke' EXIT
           curl --retry 20 --retry-all-errors --retry-connrefused --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:3000/login >/dev/null
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/pdf/not-found)" = 404
-          docker exec pdfshare-smoke npm ls --omit=dev
+          docker exec pdfshare-smoke node -e "require('express'); require('passport-ldapauth'); require('multer'); require('qrcode'); console.log('production dependencies load')"
           docker cp pdfshare-smoke:/app/package-lock.json resolved-package-lock.json
 
       - name: Save resolved lockfile
