@@ -35,6 +35,7 @@ function streamPDF(uuid, originalFilename, res) {
   res.setHeader('Content-Disposition', contentDisposition(originalFilename));
   res.setHeader('Content-Length', stat.size);
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'no-cache');
   fs.createReadStream(filePath).pipe(res);
 }
 

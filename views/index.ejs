@@ -77,7 +77,9 @@
       <div class="pdf-grid" id="pdf-grid">
         <% pdfs.forEach(pdf => {
              const displayName = pdf.filename.replace(/\.pdf$/i, '');
-             const uploaded = new Date(pdf.uploadedAt);
+             // The card shows when the active version was uploaded, not when the PDF was first created.
+             const activeVersion = pdf.versions.find(v => v.versionUuid === pdf.activeVersion) || pdf.versions[0];
+             const uploaded = new Date(activeVersion.uploadedAt);
              const versionCount = pdf.versions.length;
         %>
           <article class="pdf-card" data-name="<%= displayName.toLowerCase() %>" data-date="<%= uploaded.getTime() %>">
@@ -88,7 +90,7 @@
             </a>
 
             <p class="pdf-meta">
-              <%= uploaded.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'}) %>
+              Aktualisiert <%= uploaded.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'}) %>
               · <%= versionCount %> <%= versionCount === 1 ? 'Version' : 'Versionen' %>
             </p>
 
